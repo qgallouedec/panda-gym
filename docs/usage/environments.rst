@@ -63,3 +63,82 @@ Dense reward, joints control
 * ``PandaPickAndPlaceJointsDense-v3``
 * ``PandaStackJointsDense-v3``
 * ``PandaFlipJointsDense-v3``
+
+Push observations
+-----------------
+
+The four Push variants (``PandaPush-v3``, ``PandaPushDense-v3``,
+``PandaPushJoints-v3`` and ``PandaPushJointsDense-v3``) return the same
+observation dictionary. The ``Joints`` suffix changes the action space, not
+the observation layout, and the ``Dense`` suffix changes the reward.
+
+The dictionary contains three ``float32`` arrays:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 10 70
+
+   * - Key
+     - Shape
+     - Meaning
+   * - ``observation``
+     - ``(18,)``
+     - Robot and object state, in the order described below.
+   * - ``achieved_goal``
+     - ``(3,)``
+     - Current position of the object's center, equal to ``observation[6:9]``.
+   * - ``desired_goal``
+     - ``(3,)``
+     - Target position of the object's center. It is sampled on reset and
+       remains fixed during the episode.
+
+The 18 entries in ``observation`` are concatenated as follows. The slices use
+Python's zero-based, stop-exclusive indexing.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 15 60 25
+
+   * - Slice
+     - Meaning
+     - Units
+   * - ``[0:3]``
+     - End-effector position ``(x, y, z)``
+     - m
+   * - ``[3:6]``
+     - End-effector linear velocity ``(vx, vy, vz)``
+     - m/s
+   * - ``[6:9]``
+     - Object center position ``(x, y, z)``
+     - m
+   * - ``[9:12]``
+     - Object orientation as Euler angles ``(roll, pitch, yaw)``
+     - rad
+   * - ``[12:15]``
+     - Object linear velocity ``(vx, vy, vz)``
+     - m/s
+   * - ``[15:18]``
+     - Object angular velocity ``(wx, wy, wz)``
+     - rad/s
+
+Positions, orientations and velocities are expressed in the PyBullet world
+frame. The gripper is blocked in Push, so its opening is not included. Arm
+joint angles are not included, even with joints control. The target position
+is provided separately in ``desired_goal`` rather than in the 18-entry vector.
+
+For example:
+
+.. code-block:: python
+
+    import gymnasium as gym
+    import panda_gym
+
+    env = gym.make("PandaPushJointsDense-v3")
+    try:
+        obs, info = env.reset(seed=0)
+        print(obs["observation"].shape)  # (18,)
+        print(obs["observation"][6:9])  # current object position
+        print(obs["achieved_goal"])  # the same object position
+        print(obs["desired_goal"])  # target position
+    finally:
+        env.close()
